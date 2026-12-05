@@ -1,9 +1,9 @@
-"""MVP v0 en Streamlit — Data League 2026 (Reto 1: Propensión a Crédito).
+"""CrediPulse IA — Copiloto Comercial y Analista Mensual de Cartera (Data League 2026).
 
 Incluye:
 - Agente 1: Copiloto Comercial (Simulador vs reglas típicas + Filtro de Riesgo + Ficha 360° TreeSHAP + Guion + CRM CSV + Chatbot IA).
 - Agente 2: Analista Mensual "con manzanas" (Comparador 5 meses reales + Drift PSI + Carga de nuevo mes CSV + Chatbot IA).
-- Respaldo Técnico: Validación Modelo 2 (AUC 0.7274), Equidad demográfica y Arquitectura mensual.
+- Respaldo Técnico: Validación del modelo predictivo (AUC 0.7274), Equidad demográfica y Arquitectura mensual.
 
 Ejecución desde la raíz del proyecto:
     streamlit run mvp/app.py
@@ -42,7 +42,7 @@ from src.config import ID_COL
 ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
 
 st.set_page_config(
-    page_title="CrediPulse IA · Copiloto de Cartera (Modelo 2)",
+    page_title="CrediPulse IA · Copiloto de Cartera Crediticia",
     page_icon="🏦",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -123,7 +123,7 @@ def _get_default_gemini_key() -> str:
     return os.environ.get("GEMINI_API_KEY", "").strip()
 
 
-@st.cache_resource(show_spinner="Cargando artefactos del Modelo 2...")
+@st.cache_resource(show_spinner="Cargando artefactos del modelo predictivo...")
 def load_artifacts() -> dict:
     required = [
         "monthly_summary.parquet",
@@ -148,7 +148,7 @@ def load_artifacts() -> dict:
 
     # Cartera individual: 1) disco local si existe; 2) URL privada en st.secrets; 3) carga en sesión
     portfolio_sep = None
-    portfolio_source = "Pendiente de carga segura"
+    portfolio_source = "Pendiente de carga"
     local_pq = ARTIFACTS_DIR / "portfolio_sep.parquet"
     if local_pq.exists():
         portfolio_sep = pd.read_parquet(local_pq)
@@ -192,8 +192,8 @@ def render_chatbot_panel(
 ) -> None:
     st.subheader(f"Chatbot IA · {agent_context}")
     st.caption(
-        "Impulsado por Gemini 3.5 Flash Lite anclado a cifras reales de la cartera y el Modelo 2. "
-        "Rechaza temas ajenos al negocio bancario y nunca envía datos personales crudos."
+        "Impulsado por Gemini 3.5 Flash Lite anclado a la cartera real y al modelo predictivo. "
+        "Consulta listados de clientes (`ID_REGISTRO`), deudas individuales, guiones de llamada y tendencias mensuales."
     )
 
     if chat_key not in st.session_state:
@@ -202,8 +202,8 @@ def render_chatbot_panel(
                 "role": "assistant",
                 "content": (
                     f"Hola, soy tu copiloto de **{agent_context}**. "
-                    "Puedes hacerme preguntas libres de negocio (ej. *si solo tengo 3 asesores, ¿cómo organizo el mes?*), "
-                    "pedir seguimiento sobre respuestas previas o consultar cualquier `ID_REGISTRO`."
+                    "Puedes pedirme listados de clientes prioritarios con su `ID_REGISTRO`, consultar cualquier cliente "
+                    "individual (ej. `DL1000777`), filtrar la cartera por deuda o tasa, o armar estrategias comerciales."
                 ),
                 "engine": f"Listo ({provider if api_key and provider != 'local' else 'Motor Local'} · Guardrails activos)",
             }
@@ -226,7 +226,7 @@ def render_chatbot_panel(
                     st.caption(f"Motor: {msg['engine']}")
 
     user_input = st.chat_input(
-        "Escribe tu pregunta libre sobre cartera, clientes, meses o estrategia...",
+        "Escribe tu pregunta libre sobre clientes, IDs, cartera, meses o estrategia...",
         key=f"{chat_key}_input",
     )
     final_query = triggered_prompt or user_input
@@ -267,7 +267,7 @@ live_bundle: dict = data["live_bundle"]
 
 with st.sidebar:
     st.markdown("## 🏦 CrediPulse IA")
-    st.caption("MVP v0 · Data League 2026 (Reto 1)\nBase oficial: **Modelo 2 (OOF AUC 0.7274)**")
+    st.caption("Copiloto de Cartera · Data League 2026\nModelo predictivo: **OOF AUC 0.7274**")
     st.divider()
 
     page = st.radio(
@@ -281,15 +281,14 @@ with st.sidebar:
     )
 
     st.divider()
-    st.markdown("### Privacidad · Base de Clientes")
+    st.markdown("### Base de Clientes")
     if portfolio_sep is not None:
-        st.success(f"Cartera activa: **{len(portfolio_sep):,} clientes** ({data['portfolio_source'] if 'uploaded_portfolio_sep' not in st.session_state else 'Sesión privada'})")
+        st.success(f"Cartera activa: **{len(portfolio_sep):,} clientes** ({data['portfolio_source'] if 'uploaded_portfolio_sep' not in st.session_state else 'Cargada en sesión'})")
     else:
-        st.warning("Modo Repo Público Seguro: sin datos individuales almacenados.")
         up_pq = st.file_uploader(
-            "Cargar cartera privada (`portfolio_sep.parquet`)",
+            "Cargar cartera (`portfolio_sep.parquet`)",
             type=["parquet"],
-            help="Vive solo en la memoria temporal de tu sesión y nunca se guarda en GitHub.",
+            help="Carga el archivo local de cartera para activar el Simulador, la Ficha 360° y los listados individuales en el chat.",
         )
         if up_pq is not None:
             st.session_state["uploaded_portfolio_sep"] = pd.read_parquet(up_pq)
@@ -307,7 +306,7 @@ with st.sidebar:
         "Motor de respuesta",
         list(provider_map.keys()),
         index=0,
-        help="Gemini 3.5 Flash Lite responde en ~1.8s con razonamiento real anclado al dossier del Modelo 2.",
+        help="Gemini 3.5 Flash Lite responde en ~2s con razonamiento real anclado a la cartera y al modelo predictivo.",
     )
     provider = provider_map[provider_label]
     api_key = ""
@@ -346,7 +345,7 @@ if page == "Agente 1 · Copiloto Comercial":
     st.title("Agente 1 · Copiloto de Decisiones Comerciales")
     st.caption(
         "Cartera real de Septiembre 2025 (**68,248 clientes vigentes**). "
-        "Traduce las probabilidades del **Modelo 2** en llamadas priorizadas, ofertas concretas y control de riesgo."
+        "Traduce las probabilidades del **modelo predictivo** en llamadas priorizadas, ofertas concretas y control de riesgo."
     )
 
     tab_sim, tab_asesor, tab_chat1 = st.tabs(
@@ -357,26 +356,10 @@ if page == "Agente 1 · Copiloto Comercial":
         ]
     )
 
-    if portfolio_sep is None:
-        st.info(
-            "🔒 **Modo Repo Público Seguro (0 datos de clientes en GitHub):** por confidencialidad y reglas de la competencia, "
-            "los registros individuales no se almacenan en el repositorio público. Carga tu archivo local `portfolio_sep.parquet` "
-            "(~10 MB, vive solo en la memoria de tu sesión) para activar el Simulador y la Ficha 360°. "
-            "**Agente 2 (5 meses), Respaldo Técnico y el Chatbot agregado ya funcionan sin subir nada.**"
-        )
-        up_main = st.file_uploader(
-            "Cargar cartera de Septiembre (`portfolio_sep.parquet`) en sesión privada",
-            type=["parquet"],
-            key="inline_pq_upload",
-        )
-        if up_main is not None:
-            st.session_state["uploaded_portfolio_sep"] = pd.read_parquet(up_main)
-            st.rerun()
-
     # --- SUBTAB 1.1: SIMULADOR ---
     with tab_sim:
         if portfolio_sep is None:
-            st.warning("Carga `portfolio_sep.parquet` arriba (o en la barra lateral) para simular llamadas sobre los 68,248 clientes.")
+            st.info("Carga `portfolio_sep.parquet` en la barra lateral izquierda (**Base de Clientes**) para activar el Simulador, la Ficha 360° y los listados individuales.")
         else:
             c_ctrl1, c_ctrl2, c_ctrl3, c_ctrl4 = st.columns([1.4, 1.0, 1.0, 1.1])
             with c_ctrl1:
@@ -416,7 +399,7 @@ if page == "Agente 1 · Copiloto Comercial":
             k1, k2, k3, k4 = st.columns(4)
             with k1:
                 kpi_card(
-                    "Oportunidades Esperadas (Modelo 2)",
+                    "Oportunidades Esperadas (Modelo)",
                     f"{sim['exp_demand_m2']:,.0f}",
                     f"Tasa esperada {sim['conv_m2']:.1%} ({sim['lift_vs_azar']:.2f}x vs azar)",
                     accent="kpi-card-teal",
@@ -451,7 +434,7 @@ if page == "Agente 1 · Copiloto Comercial":
                             "Llamar al azar",
                             "Regla clásica (Avance cuotas)",
                             "Regla simple (Uso tarjeta)",
-                            "Modelo 2 (Nuestro ensamble)",
+                            "Modelo predictivo (Ensamble)",
                         ],
                         "Tasa esperada (%)": [
                             sim["conv_azar"] * 100,
@@ -529,7 +512,7 @@ if page == "Agente 1 · Copiloto Comercial":
                 st.download_button(
                     label=f"⬇️ Descargar lista CRM ({n_calls:,} clientes .csv)",
                     data=csv_bytes,
-                    file_name=f"campana_modelo2_top_{n_calls}.csv",
+                    file_name=f"campana_priorizada_top_{n_calls}.csv",
                     mime="text/csv",
                     use_container_width=True,
                     type="primary",
@@ -539,7 +522,7 @@ if page == "Agente 1 · Copiloto Comercial":
     # --- SUBTAB 1.2: ASISTENTE DEL ASESOR (FICHA 360°) ---
     with tab_asesor:
         if portfolio_sep is None:
-            st.warning("Carga `portfolio_sep.parquet` arriba (o en la barra lateral) para abrir la Ficha 360° por cliente.")
+            st.info("Carga `portfolio_sep.parquet` en la barra lateral izquierda (**Base de Clientes**) para abrir la Ficha 360° por cliente.")
         else:
             st.markdown("Selecciona un caso emblemático o escribe cualquier `ID_REGISTRO` de septiembre para obtener el diagnóstico en vivo.")
 
@@ -578,7 +561,7 @@ if page == "Agente 1 · Copiloto Comercial":
                 accent_map = {"red": "kpi-card-red", "teal": "kpi-card-teal", "blue": "", "gray": ""}
                 m1, m2, m3, m4 = st.columns(4)
                 with m1:
-                    kpi_card("Probabilidad Modelo 2", f"{row['score']:.1%}", f"Decil {int(row['decil'])} de 10", accent_map[exp["color"]])
+                    kpi_card("Probabilidad Estimada", f"{row['score']:.1%}", f"Decil {int(row['decil'])} de 10", accent_map[exp["color"]])
                 with m2:
                     kpi_card("Deuda en Otros Bancos", f"S/ {row['deuda_otras_ent']:,.0f}", f"SOW con nosotros: {row['SOW_ENT']:.1f}%")
                 with m3:
@@ -633,10 +616,10 @@ if page == "Agente 1 · Copiloto Comercial":
             chat_key="chat_agent1",
             agent_context="Agente 1 (Copiloto Comercial)",
             quick_prompts=[
-                "¿Por qué el Modelo 2 es mejor que las reglas típicas?",
-                "¿Cuántos clientes sanos deben más de S/ 20,000 en otros bancos?",
-                "¿Por qué bloqueamos 615 clientes por riesgo?",
-                "Explícame el cliente seleccionado y dame su guion",
+                "Dame los 5 clientes más prioritarios para llamar hoy (con ID y oferta)",
+                "¿Cuántos clientes sanos deben más de S/ 20,000 en otros bancos? Dame el Top 5",
+                "¿Por qué el modelo predictivo supera a las reglas típicas?",
+                "Explícame el cliente seleccionado y dame su guion de llamada",
             ],
             data=data_ctx,
             provider=provider,
@@ -685,14 +668,14 @@ elif page == "Agente 2 · Analista Mensual":
                 kpi_card(
                     "Tasa Real Observada",
                     f"{cur['tasa_real_target']:.1%}",
-                    "Anomalía ventana 2m" if cur["es_anomalo"] else f"Modelo 2 AUC: {cur['auc_oof']:.4f}",
+                    "Anomalía ventana 2m" if cur["es_anomalo"] else f"AUC del modelo: {cur['auc_oof']:.4f}",
                     "kpi-card-red" if cur["es_anomalo"] else "kpi-card-teal",
                 )
             else:
                 kpi_card(
                     "Demanda Esperada (Octubre)",
                     f"{cur['creditos_esperados']:,.0f} créditos",
-                    f"Prob. media Modelo 2: {cur['prob_media_m2']:.1%}",
+                    f"Prob. media del modelo: {cur['prob_media_m2']:.1%}",
                     "kpi-card-teal",
                 )
         with m2:
@@ -754,14 +737,14 @@ elif page == "Agente 2 · Analista Mensual":
                     x=monthly_summary["mes_label"],
                     y=monthly_summary["prob_media_m2"] * 100,
                     mode="lines+markers+text",
-                    name="Probabilidad media Modelo 2 (%)",
+                    name="Probabilidad media del modelo (%)",
                     text=[f"{v*100:.1f}%" for v in monthly_summary["prob_media_m2"]],
                     textposition="bottom center",
                     line=dict(color="#0F2942", width=2.5, dash="dash"),
                 )
             )
             fig_ev.update_layout(
-                title="Evolución Mensual: Tasa Real vs Pronóstico Modelo 2 (nótese Julio)",
+                title="Evolución Mensual: Tasa Real vs Pronóstico del Modelo (nótese Julio)",
                 yaxis_title="Tasa (%)",
                 height=340,
                 margin=dict(l=10, r=10, t=45, b=10),
@@ -807,7 +790,8 @@ elif page == "Agente 2 · Analista Mensual":
                 "pct_alerta_riesgo",
                 "psi_max",
             ]
-            st.dataframe(monthly_summary[disp_cols].round(4), use_container_width=True, hide_index=True)
+            disp_df = monthly_summary[disp_cols].rename(columns={"prob_media_m2": "prob_media_modelo"}).round(4)
+            st.dataframe(disp_df, use_container_width=True, hide_index=True)
 
     # --- SUBTAB 2.2: CARGA DE NUEVO MES EN VIVO ---
     with tab_upload:
@@ -863,23 +847,23 @@ elif page == "Agente 2 · Analista Mensual":
 # VISTA 3: RESPALDO TÉCNICO, EQUIDAD Y ESCALABILIDAD
 # ==============================================================================
 else:
-    st.title("Respaldo Técnico · Modelo 2, Equidad y Escalabilidad")
-    st.caption("Evidencia verificable para evaluación técnica de Semifinal y Gran Final.")
+    st.title("Respaldo Técnico · Modelo Predictivo, Equidad y Escalabilidad")
+    st.caption("Evidencia verificable de desempeño estadístico, calibración y operación mensual.")
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         kpi_card("OOF ROC-AUC (Oficial)", "0.7274", "OOF Gini = 0.4549 | 5-fold GroupKFold", "kpi-card-teal")
     with k2:
-        kpi_card("Arquitectura Modelo 2", "7 Modelos · 4 Familias", "3 LGBM + 2 XGB + LR + MLP (Logit fijo)")
+        kpi_card("Arquitectura del Modelo", "7 Modelos · 4 Familias", "3 LGBM + 2 XGB + LR + MLP (Logit fijo)")
     with k3:
-        kpi_card("Features sin Fuga", "95 variables v2", "Ratios + Deltas t vs t-1 + RCC + target_t1 limpio")
+        kpi_card("Variables sin Fuga", "95 variables", "Ratios + Deltas t vs t-1 + RCC + historial limpio")
     with k4:
         kpi_card("Tiempo Batch Mensual", "< 20 segundos", "Polars FE + scoring 68k clientes en producción", "kpi-card-amber")
 
     c1, c2 = st.columns(2)
     with c1:
         fig_gain = go.Figure()
-        fig_gain.add_trace(go.Scatter(x=oof_gain_curve["pct_contactado"] * 100, y=oof_gain_curve["cap_modelo2"] * 100, name="Modelo 2 (AUC 0.7274)", line=dict(color="#0F2942", width=3)))
+        fig_gain.add_trace(go.Scatter(x=oof_gain_curve["pct_contactado"] * 100, y=oof_gain_curve["cap_modelo2"] * 100, name="Modelo Predictivo (AUC 0.7274)", line=dict(color="#0F2942", width=3)))
         fig_gain.add_trace(go.Scatter(x=oof_gain_curve["pct_contactado"] * 100, y=oof_gain_curve["cap_regla_tarjeta"] * 100, name="Regla Uso Tarjeta", line=dict(color="#D97706", width=2, dash="dashdot")))
         fig_gain.add_trace(go.Scatter(x=oof_gain_curve["pct_contactado"] * 100, y=oof_gain_curve["cap_regla_avance"] * 100, name="Regla Avance Cuotas", line=dict(color="#147D73", width=2, dash="dot")))
         fig_gain.add_trace(go.Scatter(x=[0, 100], y=[0, 100], name="Azar", line=dict(color="#94A3B8", width=1.5, dash="dash")))
@@ -897,7 +881,7 @@ else:
         fig_cal = go.Figure()
         labels_d = [f"D{d}" for d in oof_deciles["decil"]]
         fig_cal.add_trace(go.Bar(x=labels_d, y=oof_deciles["tasa_real"] * 100, name="Tasa real observada (%)", marker_color="#0F2942"))
-        fig_cal.add_trace(go.Bar(x=labels_d, y=oof_deciles["prob_modelo2"] * 100, name="Prob. predicha Modelo 2 (%)", marker_color="#60A5FA"))
+        fig_cal.add_trace(go.Bar(x=labels_d, y=oof_deciles["prob_modelo2"] * 100, name="Prob. predicha del modelo (%)", marker_color="#60A5FA"))
         fig_cal.update_layout(
             title="Calibración Real por Decil (D10 convierte 12.4x más que D1)",
             barmode="group",
@@ -928,10 +912,10 @@ else:
                 <strong>Plan de Operación Mensual en el Banco:</strong>
                 <ol>
                     <li><strong>Día 1 de cada mes:</strong> ingesta automática del cierre RCC + cartera interna en Polars (~5 seg).</li>
-                    <li><strong>Scoring batch (Modelo 2):</strong> genera probabilidades y verifica drift (PSI) contra el mes anterior.</li>
+                    <li><strong>Scoring batch (Modelo Predictivo):</strong> genera probabilidades y verifica drift (PSI) contra el mes anterior.</li>
                     <li><strong>Filtro de Riesgo:</strong> bloquea automáticamente clientes con atrasos o calificación distinta a Normal.</li>
                     <li><strong>Integración CRM:</strong> exporta listas de Compra de Deuda y Renovación al call center + actualiza Copiloto del Asesor.</li>
-                    <li><strong>Privacidad y Gobernanza:</strong> solo usa <code>ID_REGISTRO</code> anonimizado; cero PII enviada a APIs externas.</li>
+                    <li><strong>Control y Gobernanza:</strong> trazabilidad total por <code>ID_REGISTRO</code> dentro de la operación interna del banco.</li>
                 </ol>
             </div>
             """,
